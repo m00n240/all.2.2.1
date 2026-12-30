@@ -105,7 +105,9 @@ class TransactionRepository:
             return next((tx for tx in transactions if tx.id == tx_id), None)
 
     def next_number(self) -> int:
-        return max((id_number(tx.id) for tx in self.stream()), default=0) + 1
+        """id만 필요하므로 Transaction으로 바꾸지 않고 읽어서 시간을 줄인다."""
+        rows = self.file.stream()
+        return max((id_number(str(row.get("id", ""))) for row in rows), default=0) + 1
 
     @staticmethod
     def make_id(number: int) -> str:
@@ -116,15 +118,16 @@ class TransactionRepository:
 
     def add_many(self, new_items: Iterable[Transaction]) -> None:
         """기존 거래 뒤에 여러 건을 붙인다. 중간에 실패하면 한 건도 반영되지 않는다."""
-        self.file.rewrite(tx.to_dict() for tx in chain(self.stream(), new_items))
+        self.file.rewrite(chain(self.file.stream(), (tx.to_dict() for tx in new_items)))
 
     def replace(self, new_tx: Transaction) -> None:
+        new_row = new_tx.to_dict()  # 바뀌지 않는 거래는 읽은 그대로 다시 쓴다
         self.file.rewrite(
-            (new_tx if tx.id == new_tx.id else tx).to_dict() for tx in self.stream()
+            new_row if row.get("id") == new_tx.id else row for row in self.file.stream()
         )
 
     def delete(self, tx_id: str) -> None:
-        self.file.rewrite(tx.to_dict() for tx in self.stream() if tx.id != tx_id)
+        self.file.rewrite(row for row in self.file.stream() if row.get("id") != tx_id)
 
 
 class CategoryStore:
