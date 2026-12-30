@@ -1,5 +1,6 @@
 """모델 계층: 데이터가 어떤 모양인지 정의한다. 파일이나 화면은 전혀 모른다."""
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from typing import Any
 
 from . import validators as v
@@ -7,7 +8,7 @@ from . import validators as v
 
 @dataclass(frozen=True)
 class Transaction:
-    """거래 1건."""
+    """거래 1건. 값의 모양과 형식만 책임지고, 어디에 저장되는지는 모른다."""
 
     id: str
     type: str
@@ -87,6 +88,15 @@ class SearchFilter:
             and (self.keyword is None or self.keyword.lower() in tx.memo.lower())
             and (self.tag is None or self.tag in tx.tags)
         )
+
+
+@dataclass(frozen=True)
+class ImportReport:
+    """CSV 가져오기 결과."""
+
+    imported: int
+    skipped: list[str]  # 건너뛴 행의 줄 번호와 이유
+    report_path: Path | None  # 건너뛴 행이 있을 때만 만드는 리포트 파일
 
 
 @dataclass(frozen=True)

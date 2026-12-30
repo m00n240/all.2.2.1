@@ -1,7 +1,7 @@
 """저장소 계층: JSONL 파일 읽기/쓰기만 담당한다."""
 import json
 import os
-from collections.abc import Iterable, Iterator
+from collections.abc import Generator, Iterable, Iterator
 from contextlib import closing
 from itertools import chain
 from pathlib import Path
@@ -88,12 +88,12 @@ class JsonlFile:
 
 
 class TransactionRepository:
-    """거래 저장소 (transactions.jsonl)."""
+    """거래 저장소 (transactions.jsonl). 읽기/쓰기만 하고, 요약 같은 규칙은 모른다."""
 
     def __init__(self, data_dir: Path) -> None:
         self.file = JsonlFile(data_dir / "transactions.jsonl")
 
-    def stream(self) -> Iterator[Transaction]:
+    def stream(self) -> Generator[Transaction, None, None]:
         for row in self.file.stream():
             try:
                 yield Transaction.from_dict(row)

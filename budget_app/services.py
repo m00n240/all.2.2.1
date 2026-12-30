@@ -13,7 +13,7 @@ from typing import Any
 
 from . import validators as v
 from .errors import AppError, DataFileError, NotFoundError, ValidationError
-from .models import MonthlySummary, RecurringRule, SearchFilter, Transaction
+from .models import ImportReport, MonthlySummary, RecurringRule, SearchFilter, Transaction
 from .storage import (
     BudgetStore,
     CategoryStore,
@@ -25,6 +25,7 @@ from .storage import (
 DEFAULT_CATEGORIES = ("식비", "교통", "쇼핑", "구독", "코디세이", "용돈", "기타")
 CSV_COLUMNS = ("date", "type", "category", "amount", "memo", "tags")
 REQUIRED_COLUMNS = CSV_COLUMNS[:4]
+REPORT_NAME = "import_report.txt"
 
 
 def latest_key(tx: Transaction) -> tuple[str, int]:
@@ -33,6 +34,8 @@ def latest_key(tx: Transaction) -> tuple[str, int]:
 
 
 class BudgetService:
+    """가계부 규칙을 책임진다. 저장은 저장소 클래스에 맡기고, 화면 출력은 하지 않는다."""
+
     def __init__(self, data_dir: Path) -> None:
         self.data_dir = data_dir
         self.transactions = TransactionRepository(data_dir)
@@ -169,8 +172,12 @@ class BudgetService:
         self.categories.save(n for n in names if n != name)
 
     # ---------- CSV 가져오기 / 내보내기 ----------
-    def import_csv(self, path: Path) -> tuple[int, list[str]]:
-        """올바른 행만 저장하고 (저장 건수, 건너뛴 이유 목록)을 돌려준다."""
+    def import_csv(self, path: Path, strict: bool = False) -> ImportReport:
+        """CSV의 거래를 한꺼번에 등록한다.
+
+        기본: 올바른 행만 저장하고, 잘못된 행은 건너뛴다(부분 성공).
+        strict: 잘못된 행이 하나라도 있으면 한 건도 저장하지 않는다(전체 롤백).
+        """
         imported = 0
         skipped: list[str] = []
         known = set(self.categories.names())
@@ -206,6 +213,12 @@ class BudgetService:
                         continue
                     imported += 1
                     yield tx
+            if strict and skipped:
+                # 임시 파일을 교체하기 전에 멈추므로 원본에는 한 건도 반영되지 않는다
+                raise ValidationError(
+                    f"잘못된 행이 {len(skipped)}개 있어 한 건도 저장하지 않았습니다(전체 롤백).",
+                    f"이유는 {self.data_dir / REPORT_NAME} 에서 확인하고 고친 뒤 다시 실행하세요.",
+                )
 
         try:
             self.transactions.add_many(read_rows())
@@ -217,7 +230,19 @@ class BudgetService:
             raise DataFileError(
                 f"CSV 파일을 읽을 수 없습니다: {path}", "UTF-8 인코딩의 CSV로 저장했는지 확인하세요."
             ) from None
-        return imported, skipped
+        finally:
+            report_path = self._write_import_report(path, skipped)
+        return ImportReport(imported, skipped, report_path)
+
+    def _write_import_report(self, source: Path, skipped: list[str]) -> Path | None:
+        """건너뛴 행이 있으면 줄 번호와 이유를 리포트 파일로 남긴다."""
+        report_path = self.data_dir / REPORT_NAME
+        if not skipped:
+            report_path.unlink(missing_ok=True)  # 지난번 리포트와 헷갈리지 않게 지운다
+            return None
+        lines = [f"파일: {source}", f"잘못된 행: {len(skipped)}개", *skipped]
+        report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        return report_path
 
     def export_csv(self, path: Path, condition: SearchFilter) -> int:
         """조건에 맞는 거래를 CSV로 저장하고 건수를 돌려준다."""

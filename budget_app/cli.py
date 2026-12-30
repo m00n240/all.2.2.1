@@ -1,5 +1,6 @@
 """CLI 계층: 명령어를 해석하고, 입력을 받고, 결과를 출력한다."""
 import argparse
+import io
 import logging
 import re
 import sys
@@ -159,10 +160,12 @@ def cmd_category_remove(args: Args, service: BudgetService) -> None:
 @log_call
 @measure_time
 def cmd_import(args: Args, service: BudgetService) -> None:
-    imported, skipped = service.import_csv(args.csv_path)
-    print(f"[완료] imported={imported}, skipped={len(skipped)}")
-    for reason in skipped:
+    report = service.import_csv(args.csv_path, args.strict)
+    print(f"[완료] imported={report.imported}, skipped={len(report.skipped)}")
+    for reason in report.skipped:
         print(f"  - 건너뜀 {reason}")
+    if report.report_path:
+        print(f"[리포트] {report.report_path}")
 
 
 @log_call
@@ -233,7 +236,7 @@ class KoreanParser(argparse.ArgumentParser):
 
 def build_parser() -> KoreanParser:
     # 모든 명령이 함께 쓰는 옵션. 명령어 앞과 뒤 어디에 써도 된다.
-    common = argparse.ArgumentParser(add_help=False)
+    common = KoreanParser(add_help=False)
     common.add_argument(
         "--data-dir",
         type=Path,
@@ -253,7 +256,7 @@ def build_parser() -> KoreanParser:
     def command(
         group: Any, name: str, help_text: str, handler: Callable[[Args, BudgetService], None]
     ) -> argparse.ArgumentParser:
-        sub = group.add_parser(
+        sub: argparse.ArgumentParser = group.add_parser(
             name, help=help_text, description=help_text, parents=[common], allow_abbrev=False
         )
         sub.set_defaults(handler=handler)
@@ -312,6 +315,7 @@ def build_parser() -> KoreanParser:
 
     sub = command(commands, "import", "CSV 가져오기", cmd_import)
     sub.add_argument("--from", dest="csv_path", type=Path, required=True, metavar="CSV", help="가져올 파일")
+    sub.add_argument("--strict", action="store_true", help="잘못된 행이 하나라도 있으면 전체 취소")
 
     sub = command(commands, "export", "CSV 내보내기 (기간 필수)", cmd_export)
     sub.add_argument("--out", type=Path, required=True, metavar="CSV", help="저장할 파일")
@@ -343,7 +347,8 @@ def setup_logging(data_dir: Path) -> None:
 @handle_errors
 def main(argv: Sequence[str] | None = None) -> None:
     for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(errors="replace")  # 화면에 표시 못 하는 글자 때문에 멈추지 않게 한다
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="replace")  # 표시 못 하는 글자 때문에 멈추지 않게 한다
 
     parser = build_parser()
     args = parser.parse_args(argv)
