@@ -67,7 +67,7 @@ def parse_day(text: str) -> int:
 def parse_category_name(text: str) -> str:
     name = parse_memo(text)
     if not name:
-        raise ValidationError("카테고리명이 비어 있습니다.", "예: food")
+        raise ValidationError("카테고리명이 비어 있습니다.", "예: 식비")
     if len(name) > 20:
         raise ValidationError("카테고리명이 너무 깁니다.", "20자 이하로 입력하세요.")
     return name

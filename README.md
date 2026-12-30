@@ -7,7 +7,7 @@
 
 ## 1. 실행 방법
 
-이 저장소 폴더에서 실행합니다.
+이 저장소 폴더에서 실행합니다. Mac에서는 `python` 대신 `python3`를 씁니다.
 
 ```bash
 python -m budget_app <명령> [옵션]
@@ -15,7 +15,7 @@ python -m budget_app --help          # 전체 명령 보기
 python -m budget_app search --help   # 명령별 사용 방법 보기
 ```
 
-처음 실행하면 저장 파일과 기본 카테고리(`food`, `transport`, `rent`, `salary`, `etc`)를 자동으로 만듭니다.
+처음 실행하면 저장 파일과 기본 카테고리(`식비`, `교통`, `쇼핑`, `구독`, `코디세이`, `용돈`, `기타`)를 자동으로 만듭니다.
 
 ## 2. 주요 명령 예시
 
@@ -23,7 +23,7 @@ python -m budget_app search --help   # 명령별 사용 방법 보기
 | --- | --- |
 | 거래 추가 (대화형) | `python -m budget_app add` |
 | 목록 (최신순, 기본 10건) | `python -m budget_app list --limit 3` |
-| 검색 | `python -m budget_app search --from 2024-01-01 --to 2024-01-31 --category food --type expense --q 점심 --tag meal` |
+| 검색 | `python -m budget_app search --from 2024-01-01 --to 2024-01-31 --category 식비 --type expense --q 점심 --tag 학교` |
 | 월별 요약 | `python -m budget_app summary --month 2024-01 --top 3` |
 | 수정 (옵션 방식) | `python -m budget_app update --id TX-000001 --amount 20000 --memo 저녁` |
 | 삭제 | `python -m budget_app delete --id TX-000001` |
@@ -50,10 +50,10 @@ python -m budget_app search --help   # 명령별 사용 방법 보기
 
 | 파일 | 내용 | 한 줄 예시 |
 | --- | --- | --- |
-| `transactions.jsonl` | 거래 | `{"id": "TX-000001", "type": "expense", "date": "2024-01-15", "amount": 15000, "category": "food", "memo": "점심", "tags": ["meal"], "recurring_id": ""}` |
-| `categories.jsonl` | 카테고리 | `{"name": "food"}` |
+| `transactions.jsonl` | 거래 | `{"id": "TX-000001", "type": "expense", "date": "2024-01-15", "amount": 15000, "category": "식비", "memo": "점심", "tags": ["학교"], "recurring_id": ""}` |
+| `categories.jsonl` | 카테고리 | `{"name": "식비"}` |
 | `budgets.jsonl` | 월 예산 | `{"month": "2024-01", "amount": 500000}` |
-| `recurring.jsonl` | 반복 내역 규칙 | `{"id": "RC-001", "day": 25, "type": "income", "amount": 3000000, "category": "salary", "memo": "월급", "tags": []}` |
+| `recurring.jsonl` | 반복 내역 규칙 | `{"id": "RC-001", "day": 5, "type": "expense", "amount": 50000, "category": "구독", "memo": "구독료", "tags": []}` |
 | `app.log` | 실행 로그와 실행 시간 | |
 | `backups/` | 백업 zip 파일 | |
 
@@ -70,7 +70,7 @@ UTF-8 인코딩이고 첫 줄은 헤더입니다. 예시는 `sample_import.csv`�
 | category | Y | 등록된 카테고리 |
 | amount | Y | 양수 정수 |
 | memo | N | 문자열 |
-| tags | N | 쉼표(,) 구분 문자열. 여러 개면 `"meal,mart"`처럼 큰따옴표로 묶음 |
+| tags | N | 쉼표(,) 구분 문자열. 여러 개면 `"학교,친구"`처럼 큰따옴표로 묶음 |
 
 ## 5. 구조
 

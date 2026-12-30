@@ -6,3 +6,6 @@ __pycache__/
 # 개인 가계부 데이터는 올리지 않는다
 data/
 /export*.csv
+
+# Mac이 자동으로 만드는 파일
+.DS_Store

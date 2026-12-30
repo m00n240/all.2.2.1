@@ -22,7 +22,7 @@ from .storage import (
     id_number,
 )
 
-DEFAULT_CATEGORIES = ("food", "transport", "rent", "salary", "etc")
+DEFAULT_CATEGORIES = ("식비", "교통", "쇼핑", "구독", "코디세이", "용돈", "기타")
 CSV_COLUMNS = ("date", "type", "category", "amount", "memo", "tags")
 REQUIRED_COLUMNS = CSV_COLUMNS[:4]
 
