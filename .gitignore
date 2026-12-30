@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+
+# 개인 가계부 데이터는 올리지 않는다
+data/
+/export*.csv
